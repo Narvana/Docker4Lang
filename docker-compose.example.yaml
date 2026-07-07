@@ -1,0 +1,72 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:17
+    container_name: 4lang-DB-Postgres
+
+    # restart: always
+
+    environment:
+      POSTGRES_DB: 4lang_db
+      POSTGRES_USER: jagdish
+      POSTGRES_PASSWORD: password@123
+      TZ: Asia/Calcutta
+    
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - 4lang-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jagdish -d 4lang_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  auth-service:
+    build: 
+      context: d:/4Lang-Auth-Service-Go
+      dockerfile: Dockerfile
+    container_name: 4lang-auth-service
+    environment:
+      PORT: 8000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: jagdish
+      DB_PASSWORD: password@123
+      DB_NAME: 4lang_db
+      DB_SSLMODE: disable
+      JWT_SECRET: 4lang-SECERET-key
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - 4lang-network
+
+  api-gateway:
+    build:
+      context: ../4Lang-Api-Gateway_Node
+      dockerfile: Dockerfile
+    container_name: 4lang-api-gateway
+    environment:
+      PORT: 5000
+      AUTH_SERVICE_URL: http://auth-service:8000
+    ports:
+      - "5000:5000"
+    depends_on:
+      - auth-service
+    networks:
+      - 4lang-network
+
+volumes:
+  postgres_data:
+
+networks:
+  4lang-network:
+    driver: bridge
