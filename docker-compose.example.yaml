@@ -37,7 +37,7 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: jagdish
-      DB_PASSWORD: password@123
+      DB_PASSWORD: your_db_password
       DB_NAME: 4lang_db
       DB_SSLMODE: disable
       JWT_SECRET: 4lang-SECERET-key
@@ -63,6 +63,19 @@ services:
       - auth-service
     networks:
       - 4lang-network
+  
+  nginx:
+    image: nginx:alpine
+    container_name: 4lang-nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api-gateway
+    networks:
+      - 4lang-network
+
 
 volumes:
   postgres_data:
